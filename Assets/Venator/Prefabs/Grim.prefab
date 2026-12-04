@@ -110,6 +110,7 @@ GameObject:
   - component: {fileID: 364371284794557051}
   - component: {fileID: 5844370783202903270}
   - component: {fileID: 4974932949479164520}
+  - component: {fileID: 1021979666059967975}
   m_Layer: 0
   m_Name: Grim
   m_TagString: Untagged
@@ -224,6 +225,30 @@ MonoBehaviour:
   staggerTime: 0.8
   telegraphLight: {fileID: 3652150392467929513}
   telegraphLightIntensity: 4
+--- !u!114 &1021979666059967975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5239640845213643719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7347fb3e022d924b9841820e5392d91, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DropOnBanish
+  marksPrefab: {fileID: 5269465875206523212, guid: 5d1613ce62e763446bcac3fd7d7c1a95, type: 3}
+  aetherPrefab: {fileID: 6979176006992115039, guid: ec16e7abc924a7f4298a18f14a347a9a, type: 3}
+  boltsPrefab: {fileID: 8961642940726573475, guid: 48e78a5dc131ed5408b0a13dff38bab2, type: 3}
+  vitalityPrefab: {fileID: 1632990975440286706, guid: 3e903013ecaefa745896f58e7dac10d0, type: 3}
+  minMarks: 3
+  maxMarks: 8
+  aetherChance: 0.3
+  boltsChance: 0.4
+  vitalityChance: 0.2
+  aetherAmount: 10
+  boltsAmount: 6
+  vitalityAmount: 20
 --- !u!1001 &1259211660311892191
 PrefabInstance:
   m_ObjectHideFlags: 0

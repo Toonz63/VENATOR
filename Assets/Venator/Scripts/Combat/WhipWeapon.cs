@@ -56,6 +56,7 @@ public class WhipWeapon : MonoBehaviour
             if (target == null || !done.Add(target)) continue;
             target.TakeDamage(damage, col.bounds.center);
             col.GetComponentInParent<EnemyAI>()?.Interrupt();
+            col.GetComponentInParent<BossAI>()?.Interrupt();
         }
     }
 

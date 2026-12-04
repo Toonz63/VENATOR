@@ -3,7 +3,8 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Turns the player left/right (yaw) and tilts the camera up/down (pitch) from mouse movement.
-/// Esc frees the cursor; clicking in the game window locks it again.
+/// Esc frees the cursor (only when there is no GameManager; otherwise the pause menu owns Esc);
+/// clicking in the game window locks it again. GameManager freezes this script while a menu is open.
 /// </summary>
 [RequireComponent(typeof(VenatorInput))]
 public class MouseLook : MonoBehaviour
@@ -13,6 +14,9 @@ public class MouseLook : MonoBehaviour
     public float sensitivity = 0.08f;
     public float maxPitch = 85f;
     public bool invertY = false;
+
+    /// <summary>Set by GameManager while a menu is open so the camera does not move and clicks do not re-lock the cursor.</summary>
+    public static bool InputBlocked;
 
     VenatorInput input;
     float pitch;
@@ -25,6 +29,9 @@ public class MouseLook : MonoBehaviour
 
     void Start() => Lock();
 
+    /// <summary>Locks the cursor again (called when a menu closes).</summary>
+    public void Relock() => Lock();
+
     void Lock()
     {
         Cursor.lockState = CursorLockMode.Locked;
@@ -34,9 +41,10 @@ public class MouseLook : MonoBehaviour
 
     void Update()
     {
+        if (InputBlocked) return;
         var kb = Keyboard.current;
         var mouse = Mouse.current;
-        if (kb != null && kb.escapeKey.wasPressedThisFrame)
+        if (GameManager.Instance == null && kb != null && kb.escapeKey.wasPressedThisFrame)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

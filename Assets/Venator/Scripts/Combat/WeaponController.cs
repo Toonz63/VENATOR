@@ -119,6 +119,13 @@ public class WeaponController : MonoBehaviour
         return Reserve - before;
     }
 
+    /// <summary>SaveSystem calls this when a save is loaded (Week 03).</summary>
+    public void SetAmmo(int loaded, int reserve)
+    {
+        Loaded = Mathf.Clamp(loaded, 0, magazineSize);
+        Reserve = Mathf.Clamp(reserve, 0, maxReserve);
+    }
+
     bool AnimReady => viewmodelAnimator != null && viewmodelAnimator.runtimeAnimatorController != null;
 
     void Trigger(int hash)

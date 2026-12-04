@@ -1,3 +1,5 @@
+// GENERATIVE AI DISCLOSURE: Student-written file. Claude (Anthropic)
+// added one line so the whip interrupts the Brine Hag at Phoenix Toon's request in Dec 2026.
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;

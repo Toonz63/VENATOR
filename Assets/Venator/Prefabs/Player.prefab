@@ -17,10 +17,10 @@ GameObject:
   - component: {fileID: 3404116264075735830}
   - component: {fileID: 7466945656811012500}
   - component: {fileID: 93790163059414388}
-  - component: {fileID: 3438809146016412769}
-  - component: {fileID: 1095523142934220083}
-  - component: {fileID: 7375694637533201575}
-  - component: {fileID: 8562446803275451964}
+  - component: {fileID: 512569617614563798}
+  - component: {fileID: 6655089348585302373}
+  - component: {fileID: 8431150450446105989}
+  - component: {fileID: 2299089206571245930}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -281,7 +281,7 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!114 &3438809146016412769
+--- !u!114 &512569617614563798
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -296,7 +296,7 @@ MonoBehaviour:
   maxAether: 100
   startingAether: 50
   totalRelics: 8
---- !u!114 &1095523142934220083
+--- !u!114 &6655089348585302373
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -311,7 +311,7 @@ MonoBehaviour:
   cam: {fileID: 943643006907905074}
   range: 3.5
   viewAngle: 80
---- !u!114 &7375694637533201575
+--- !u!114 &8431150450446105989
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -327,7 +327,7 @@ MonoBehaviour:
   range: 3.2
   viewAngle: 55
   healAmount: 25
---- !u!114 &8562446803275451964
+--- !u!114 &2299089206571245930
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

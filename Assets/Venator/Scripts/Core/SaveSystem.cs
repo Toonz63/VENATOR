@@ -1,3 +1,6 @@
+// GENERATIVE AI DISCLOSURE: This file was drafted by Claude (Anthropic)
+// at Phoenix Toon's request in Nov-Dec 2026. It was then tested in Unity
+// by Phoenix Toon. JSON save and load at Wardlights.
 using System;
 using System.Collections.Generic;
 using System.IO;

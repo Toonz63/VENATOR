@@ -1,3 +1,5 @@
+// GENERATIVE AI DISCLOSURE: Student-written file. Claude (Anthropic)
+// added SetAmmo for loading saves at Phoenix Toon's request in Dec 2026.
 using System.Collections;
 using UnityEngine;
 

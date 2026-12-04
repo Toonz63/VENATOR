@@ -1,3 +1,5 @@
+// GENERATIVE AI DISCLOSURE: Student-written file. Claude (Anthropic)
+// added menu freeze and re-lock code at Phoenix Toon's request in Dec 2026.
 using UnityEngine;
 using UnityEngine.InputSystem;
 

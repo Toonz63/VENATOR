@@ -110,7 +110,7 @@ GameObject:
   - component: {fileID: 364371284794557051}
   - component: {fileID: 5844370783202903270}
   - component: {fileID: 4974932949479164520}
-  - component: {fileID: 1021979666059967975}
+  - component: {fileID: 914363178941849760}
   m_Layer: 0
   m_Name: Grim
   m_TagString: Untagged
@@ -225,7 +225,7 @@ MonoBehaviour:
   staggerTime: 0.8
   telegraphLight: {fileID: 3652150392467929513}
   telegraphLightIntensity: 4
---- !u!114 &1021979666059967975
+--- !u!114 &914363178941849760
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

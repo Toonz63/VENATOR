@@ -1,3 +1,6 @@
+// GENERATIVE AI DISCLOSURE: This file was drafted by Claude (Anthropic)
+// at Phoenix Toon's request in Nov-Dec 2026. It was then tested in Unity
+// by Phoenix Toon. Silver Marks, Aether, Bolts and Vitality pickups.
 using UnityEngine;
 
 public enum PickupType { Marks, Aether, Bolts, Vitality }

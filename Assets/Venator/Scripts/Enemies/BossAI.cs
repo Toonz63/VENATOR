@@ -1,3 +1,6 @@
+// GENERATIVE AI DISCLOSURE: This file was drafted by Claude (Anthropic)
+// at Phoenix Toon's request in Nov-Dec 2026. It was then tested in Unity
+// by Phoenix Toon. Brine Hag boss AI.
 using UnityEngine;
 using UnityEngine.AI;
 

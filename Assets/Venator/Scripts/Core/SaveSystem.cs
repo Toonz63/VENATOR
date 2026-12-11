@@ -30,6 +30,9 @@ public class SaveSystem : MonoBehaviour
         public int loadedBolts;
         public int reserveBolts;
         public List<string> litWardlights = new List<string>();
+        public List<string> defeatedBosses = new List<string>();
+        public int weaponMask = 1;
+        public int currentWeapon;
     }
 
     public static SaveSystem Instance { get; private set; }
@@ -57,7 +60,18 @@ public class SaveSystem : MonoBehaviour
         }
     }
 
-    public bool Save(string lastWardlightId)
+    string lastId;
+    Vector3 lastPos;
+    float lastYaw;
+    bool haveLast;
+
+    /// <summary>Re-saves progress (boss defeated, weapon unlocked) without moving the respawn point.</summary>
+    public bool SaveProgress()
+    {
+        return haveLast && Save(lastId, true);
+    }
+
+    public bool Save(string lastWardlightId, bool keepLastPosition = false)
     {
         var fpc = FindAnyObjectByType<FirstPersonController>();
         if (fpc == null) return false;
@@ -66,15 +80,24 @@ public class SaveSystem : MonoBehaviour
         {
             scene = SceneManager.GetActiveScene().name,
             lastWardlight = lastWardlightId,
-            position = fpc.transform.position,
-            yaw = fpc.transform.eulerAngles.y
+            position = keepLastPosition && haveLast ? lastPos : fpc.transform.position,
+            yaw = keepLastPosition && haveLast ? lastYaw : fpc.transform.eulerAngles.y
         };
+        lastId = lastWardlightId;
+        lastPos = data.position;
+        lastYaw = data.yaw;
+        haveLast = true;
 
         var res = fpc.GetComponent<PlayerResources>();
         if (res != null) { data.marks = res.Marks; data.aether = res.Aether; }
 
         var weapons = fpc.GetComponent<WeaponController>();
-        if (weapons != null) { data.loadedBolts = weapons.Loaded; data.reserveBolts = weapons.Reserve; }
+        if (weapons != null)
+        {
+            data.loadedBolts = weapons.Loaded; data.reserveBolts = weapons.Reserve;
+            data.weaponMask = weapons.UnlockedMask; data.currentWeapon = weapons.CurrentWeapon;
+        }
+        if (BossProgress.Instance != null) data.defeatedBosses.AddRange(BossProgress.Instance.Defeated);
 
         foreach (var w in Wardlight.All)
             if (w.IsLit) data.litWardlights.Add(w.id);
@@ -128,7 +151,12 @@ public class SaveSystem : MonoBehaviour
         if (res != null) res.SetState(data.marks, data.aether);
 
         var weapons = fpc.GetComponent<WeaponController>();
+        if (BossProgress.Instance != null) BossProgress.Instance.ApplySave(data.defeatedBosses, data.weaponMask, data.currentWeapon);
         if (weapons != null) weapons.SetAmmo(data.loadedBolts, data.reserveBolts);
+        lastId = data.lastWardlight;
+        lastPos = data.position;
+        lastYaw = data.yaw;
+        haveLast = true;
 
         if (DistrictManager.Instance != null) DistrictManager.Instance.RespawnGrims();
 

@@ -181,8 +181,8 @@ MonoBehaviour:
   boltDamage: 25
   fireInterval: 0.22
   magazineSize: 18
-  startingReserve: 42
-  maxReserve: 60
+  startingReserve: 60
+  maxReserve: 150
   reloadTime: 1.4
 --- !u!82 &93790163059414388
 AudioSource:

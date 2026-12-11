@@ -1,3 +1,5 @@
+// GENERATIVE AI DISCLOSURE: Student-written file. Claude (Anthropic) added only the
+// difficulty scale lines in Awake (more health) at Phoenix Toon's request in Dec 2026.
 using System;
 using System.Collections;
 using UnityEngine;
@@ -9,6 +11,7 @@ using UnityEngine;
 /// </summary>
 public class EnemyHealth : MonoBehaviour, IDamageable
 {
+    public const float HealthScale = 1.5f;
     public float maxHealth = 60f;
     [Range(0f, 1f)] public float staggerFraction = 0.25f;
     public float banishDestroyDelay = 1.2f;
@@ -32,6 +35,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 
     void Awake()
     {
+        maxHealth *= HealthScale; // final-build difficulty: tougher enemies
         Current = maxHealth;
         renderers = GetComponentsInChildren<Renderer>();
         block = new MaterialPropertyBlock();

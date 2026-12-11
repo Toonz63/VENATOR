@@ -1,5 +1,6 @@
 // GENERATIVE AI DISCLOSURE: Student-written file. Claude (Anthropic)
-// added one line so the whip interrupts the Brine Hag at Phoenix Toon's request in Dec 2026.
+// added one line so the whip interrupts the Brine Hag, and the AudioManager whip sound
+// line, at Phoenix Toon's request in Dec 2026.
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -44,6 +45,7 @@ public class WhipWeapon : MonoBehaviour
     IEnumerator LashRoutine()
     {
         yield return new WaitForSeconds(windup);
+        AudioManager.Play(Sfx.Whip);
         Vector3 center = cam.position + cam.forward * (range * 0.5f);
         Vector3 half = new Vector3(width * 0.5f, width * 0.5f, range * 0.5f);
         gizmoUntil = Time.time + 0.2f;

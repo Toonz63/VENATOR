@@ -43,7 +43,7 @@ public class HUDController : MonoBehaviour
     Image flash;
     readonly List<TMP_Text> compassTexts = new List<TMP_Text>();
     float toastUntil;
-    bool showHelp = true;
+    bool showHelp = false;
     bool built;
 
     void Awake()
@@ -178,12 +178,13 @@ public class HUDController : MonoBehaviour
         helpText = MakeLabel("Help", root, TR, TR, new Vector2(-40f, -84f), new Vector2(720f, 260f),
             "WASD move   Mouse look\n" +
             "Shift sprint   Space jump   Sprint then Ctrl = slide\n" +
-            "LMB crossbow (hold)   R reload   RMB whip lash\n" +
+            "LMB fire (hold)   R reload   RMB whip lash   1-5 / wheel weapons\n" +
             "E use Wardlight / BANISH a glowing gold Grim\n" +
             "H tonic   K test damage\n" +
             "F9 load save   F11 new hunt (deletes save)\n" +
             "Esc pause menu   F1 hide help   F10 quit",
             22f, TextAlignmentOptions.TopRight, new Color(Cream.r, Cream.g, Cream.b, 0.85f));
+        helpText.gameObject.SetActive(false); // controls live in HOW TO PLAY; F1 shows them
 
         // top-center: compass
         var compassRt = MakeRect("Compass", root, TC, TC, new Vector2(0f, -22f), new Vector2(560f, 44f));
@@ -250,13 +251,13 @@ public class HUDController : MonoBehaviour
         }
 
         if (weapons != null)
-            boltsText.text = weapons.IsReloading ? "RELOADING..." : $"BOLTS  {weapons.Loaded} / {weapons.Reserve}";
+            boltsText.text = weapons.IsReloading ? "RELOADING..." : $"{weapons.CurrentName}  {weapons.Loaded} / {weapons.Reserve}";
 
         if (mover != null)
             stateText.text = mover.IsSliding ? "SLIDING" : mover.IsCrouched ? "CROUCHED" : mover.IsSprinting ? "SPRINT" : "";
 
         var district = DistrictManager.Instance;
-        districtText.text = district != null ? $"DISTRICT {district.districtNumber}  -  {district.districtName}" : "";
+        districtText.text = district == null ? "" : district.districtNumber > 0 ? $"DISTRICT {district.districtNumber}  -  {district.districtName}" : district.districtName;
 
         promptText.text = interactor != null ? interactor.Prompt : "";
 

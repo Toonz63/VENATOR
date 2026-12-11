@@ -70,6 +70,7 @@ public class Pickup : MonoBehaviour
         if (!CanUse()) return;
         used = true;
         Use();
+        AudioManager.Play(Sfx.Pickup);
         Destroy(gameObject);
     }
 

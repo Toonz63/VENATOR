@@ -32,7 +32,7 @@ public class GameManager : MonoBehaviour
 
     public float endScreenDelay = 2f;
 
-    enum Menu { None, Title, Main, HowTo, Pause, Win, Lose }
+    enum Menu { None, Title, Main, HowTo, Credits, Pause, Win, Lose }
 
     class MenuButton
     {
@@ -65,7 +65,8 @@ public class GameManager : MonoBehaviour
     readonly List<Behaviour> frozenWhileMenu = new List<Behaviour>();
 
     // boss
-    BossAI boss;
+    BossAI[] bosses = new BossAI[0];
+    BossAI finalBoss;
     bool bossBanished;
 
     // state
@@ -122,8 +123,12 @@ public class GameManager : MonoBehaviour
             if (health != null) health.OnDeath += OnPlayerDeath;
         }
 
-        boss = FindAnyObjectByType<BossAI>();
-        if (boss != null) boss.Health.OnBanished += OnBossBanished;
+#pragma warning disable CS0618
+        bosses = FindObjectsByType<BossAI>(FindObjectsSortMode.None);
+#pragma warning restore CS0618
+        foreach (var b in bosses) if (b.isFinal) finalBoss = b;
+        if (finalBoss == null && bosses.Length == 1) finalBoss = bosses[0]; // the single-Hag proof of concept level
+        if (finalBoss != null) finalBoss.Health.OnBanished += OnBossBanished;
         else Debug.LogWarning("VENATOR: no Brine Hag (BossAI) was found in this scene, so there is nothing to win. Run Venator > Build Week 04.");
 
         BuildUI();
@@ -143,7 +148,7 @@ public class GameManager : MonoBehaviour
     void OnPlayerDeath()
     {
         deaths++;
-        if (bossBanished || boss == null || !boss.IsFighting) return; // normal defeat: HealthSystem returns the Venator to the last Wardlight
+        if (bossBanished || finalBoss == null || ActiveBoss() == null) return; // normal defeat: HealthSystem returns the Venator to the last Wardlight
         pendingLoseAt = Time.unscaledTime + 1.0f;
     }
 
@@ -169,6 +174,7 @@ public class GameManager : MonoBehaviour
             "<color=#FFD166>Relic earned: the Grapnel Chain</color>\n" +
             "<size=70%>(It opens new routes in the full game.)</size>";
         Open(Menu.Win);
+        AudioManager.Play(Sfx.Win);
     }
 
     void ShowLose()
@@ -178,6 +184,7 @@ public class GameManager : MonoBehaviour
             ? "Retry to wake at your last Wardlight."
             : "You have not lit a Wardlight yet, so a retry starts the district over.";
         Open(Menu.Lose);
+        AudioManager.Play(Sfx.Lose);
     }
 
     void ReloadScene(bool skipTitle)
@@ -213,10 +220,11 @@ public class GameManager : MonoBehaviour
     void Open(Menu menu)
     {
         if (!built) return;
-        if (menu == Menu.HowTo) cameFrom = current == Menu.Main ? Menu.Main : Menu.Pause;
+        if (menu == Menu.HowTo || menu == Menu.Credits) cameFrom = current == Menu.Main ? Menu.Main : Menu.Pause;
         current = menu;
         SetFrozen(menu != Menu.None);
         foreach (var kv in pages) kv.Value.root.SetActive(kv.Key == menu);
+        AudioManager.SetMusic(menu == Menu.Win || menu == Menu.Lose ? "" : menu == Menu.None || menu == Menu.Pause ? "district" : "menu");
         if (menu != Menu.None) pages[menu].onOpen?.Invoke();
     }
 
@@ -250,6 +258,7 @@ public class GameManager : MonoBehaviour
         {
             case Menu.Pause: CloseMenus(); break;
             case Menu.HowTo: Open(cameFrom); break;
+            case Menu.Credits: Open(cameFrom); break;
         }
     }
 
@@ -316,7 +325,11 @@ public class GameManager : MonoBehaviour
             b.label.color = hover ? Gold : Cream;
             if (hover && click) clicked = b;
         }
-        clicked?.onClick?.Invoke();
+        if (clicked != null)
+        {
+            AudioManager.Play(Sfx.MenuClick);
+            clicked.onClick?.Invoke();
+        }
     }
 
     void UpdateObjective()
@@ -324,15 +337,26 @@ public class GameManager : MonoBehaviour
         if (objectiveText == null) return;
         if (current == Menu.Title || current == Menu.Main) { objectiveText.text = ""; return; }
 
-        if (boss == null) { objectiveText.text = ""; return; }
+        if (finalBoss == null) { objectiveText.text = ""; return; }
 
+        var active = ActiveBoss();
+        var progress = BossProgress.Instance;
         if (bossBanished)
         {
-            objectiveText.text = "<color=#FFD166>THE BRINE HAG IS BANISHED</color>";
+            objectiveText.text = "<color=#FFD166>THE FINAL HAG IS BANISHED</color>";
         }
-        else if (boss.IsFighting)
+        else if (active != null)
         {
-            objectiveText.text = "OBJECTIVE:  BANISH THE BRINE HAG\n<size=70%>Hurt her until she glows gold, then press E up close.</size>";
+            objectiveText.text = $"OBJECTIVE:  BANISH {active.displayName}\n<size=70%>Hurt her until she glows gold, then press E up close.</size>";
+        }
+        else if (progress != null && !progress.GateOpen)
+        {
+            objectiveText.text = $"OBJECTIVE:  BANISH THE FOUR DISTRICT HAGS  ({progress.DefeatedCount}/{progress.bossesRequired})\n" +
+                                 "<size=70%>Enter each district through its IN door off Broadway. Each Hag guards a new weapon.</size>";
+        }
+        else if (progress != null)
+        {
+            objectiveText.text = "OBJECTIVE:  CLIMB THE CLOCK TOWER AND BANISH THE FINAL HAG\n<size=70%>The tower gate at the north end of Broadway is open.</size>";
         }
         else
         {
@@ -342,10 +366,25 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    /// <summary>The Hag that is awake and fighting right now (null if none).</summary>
+    BossAI ActiveBoss()
+    {
+        BossAI best = null;
+        float bestDist = float.MaxValue;
+        foreach (var b in bosses)
+        {
+            if (b == null || !b.IsFighting) continue;
+            float d = fpc != null ? (b.transform.position - fpc.transform.position).sqrMagnitude : 0f;
+            if (d < bestDist) { bestDist = d; best = b; }
+        }
+        return best;
+    }
+
     void UpdateBossBar()
     {
         if (bossBarRoot == null) return;
-        bool show = boss != null && boss.IsFighting && current != Menu.Title && current != Menu.Main;
+        var boss = ActiveBoss();
+        bool show = boss != null && current != Menu.Title && current != Menu.Main;
         bossBarRoot.gameObject.SetActive(show);
         if (!show) return;
 
@@ -409,7 +448,7 @@ public class GameManager : MonoBehaviour
         return page;
     }
 
-    void AddButton(MenuPage page, string text, Action onClick, Func<bool> visible = null)
+    MenuButton AddButton(MenuPage page, string text, Action onClick, Func<bool> visible = null)
     {
         var rt = MakeRect("Button " + text, page.root.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 64f));
         var bg = rt.gameObject.AddComponent<Image>();
@@ -417,7 +456,24 @@ public class GameManager : MonoBehaviour
         bg.raycastTarget = false;
         var label = MakeLabel("Label", rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 64f),
                               text, 34f, TextAlignmentOptions.Center, Cream);
-        page.buttons.Add(new MenuButton { rect = rt, bg = bg, label = label, onClick = onClick, visible = visible });
+        var button = new MenuButton { rect = rt, bg = bg, label = label, onClick = onClick, visible = visible };
+        page.buttons.Add(button);
+        return button;
+    }
+
+    /// <summary>A button that shows the master volume and steps it 100, 75, 50, 25, 0 and back to 100.</summary>
+    void AddVolumeButton(MenuPage page)
+    {
+        MenuButton b = null;
+        string Text() => $"VOLUME:  {Mathf.RoundToInt(AudioManager.MasterVolume * 100f)}%";
+        b = AddButton(page, Text(), () =>
+        {
+            int step = Mathf.RoundToInt(AudioManager.MasterVolume * 4f);
+            step = (step + 4) % 5;
+            AudioManager.MasterVolume = step / 4f;
+            b.label.text = Text();
+        });
+        page.onOpen = () => b.label.text = Text();
     }
 
     void BuildUI()
@@ -452,6 +508,7 @@ public class GameManager : MonoBehaviour
         BuildTitlePage(root, C);
         BuildMainPage(root, C);
         BuildHowToPage(root, C);
+        BuildCreditsPage(root, C);
         BuildPausePage(root, C);
         BuildWinPage(root, C);
         BuildLosePage(root, C);
@@ -464,22 +521,24 @@ public class GameManager : MonoBehaviour
         MakeLabel("Tagline", p.root.transform, C, C, new Vector2(0f, 20f), new Vector2(1400f, 50f), "the last hunter of an old bloodline", 38f, TextAlignmentOptions.Center, Cream);
         MakeLabel("Prompt", p.root.transform, C, C, new Vector2(0f, -220f), new Vector2(1400f, 50f), "PRESS ANY KEY", 34f, TextAlignmentOptions.Center, new Color(Cream.r, Cream.g, Cream.b, 0.8f));
         MakeLabel("Footer", p.root.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(1400f, 40f),
-            "Toonz  -  Proof of Concept", 22f, TextAlignmentOptions.Center, new Color(Cream.r, Cream.g, Cream.b, 0.6f));
+            "Toonz  -  Final Build", 22f, TextAlignmentOptions.Center, new Color(Cream.r, Cream.g, Cream.b, 0.6f));
     }
 
     void BuildMainPage(Transform root, Vector2 C)
     {
-        var p = MakePage(Menu.Main, root, 60f);
+        var p = MakePage(Menu.Main, root, 100f);
         MakeLabel("Title", p.root.transform, C, C, new Vector2(0f, 320f), new Vector2(1400f, 130f), "VENATOR", 110f, TextAlignmentOptions.Center, Gold);
         MakeLabel("Blurb", p.root.transform, C, C, new Vector2(0f, 200f), new Vector2(1300f, 110f),
-            "New York, 1920s. The veil has torn open and the Sovereigns have taken the city.\nFight through Harbor Gate and banish the Brine Hag.",
+            "New York, 1920s. The veil has torn open and the Sovereigns have taken the city.\nFight down Broadway, banish the five Brine Hags, and end the nightmare.",
             28f, TextAlignmentOptions.Center, new Color(Cream.r, Cream.g, Cream.b, 0.85f));
         MakeLabel("Footer", p.root.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(1400f, 40f),
-            "Toonz  -  Proof of Concept", 22f, TextAlignmentOptions.Center, new Color(Cream.r, Cream.g, Cream.b, 0.6f));
+            "Toonz  -  Final Build", 22f, TextAlignmentOptions.Center, new Color(Cream.r, Cream.g, Cream.b, 0.6f));
 
         AddButton(p, "CONTINUE HUNT", CloseMenus, () => SaveSystem.Instance != null && SaveSystem.Instance.HasSave);
         AddButton(p, "NEW HUNT", NewHunt);
         AddButton(p, "HOW TO PLAY", () => Open(Menu.HowTo));
+        AddVolumeButton(p);
+        AddButton(p, "CREDITS", () => Open(Menu.Credits));
         AddButton(p, "QUIT", QuitGame);
     }
 
@@ -490,17 +549,19 @@ public class GameManager : MonoBehaviour
 
         var body = MakeLabel("Body", p.root.transform, C, C, new Vector2(0f, 20f), new Vector2(1560f, 800f),
             "<color=#FFD166>WHAT IS VENATOR?</color>\n" +
-            "You are the Venator, the last hunter of the Van Helsing line. A veil has torn open over 1920s New York and monster lords called Sovereigns are taking the city. You are fighting through the Harbor Gate district.\n\n" +
+            "You are the Venator, the last hunter of the Van Helsing line. A veil has torn open over 1920s New York and monster lords called Sovereigns are taking the city. You are fighting down Broadway, the one road through the city.\n\n" +
             "<color=#FFD166>OBJECTIVE</color>\n" +
-            "Light the Wardlights, cross the gate, and banish the Brine Hag on the pier.  You WIN when she is banished.  You LOSE if she defeats you.\n\n" +
+            "Walk down Broadway and enter the four districts (Hotel, Harbor, Chinatown, Theater) through their IN doors. Each is ruled by a coloured Brine Hag: banish her to win a new weapon and leave through the OUT door. When all four are banished the Clock Tower gate opens. Climb to the roof and banish the final Brine Hag.  You LOSE if a Hag defeats you.\n\n" +
             "<color=#FFD166>CONTROLS</color>\n" +
             "WASD move   -   Mouse look   -   Space jump   -   Shift sprint   -   sprint then Ctrl to slide under low gaps\n" +
-            "Left mouse: fire crossbow (hold)   -   R: reload   -   Right mouse: silver whip   -   H: drink a Tonic   -   E: use / BANISH   -   Esc: pause\n\n" +
+            "Left mouse: fire (hold)   -   R: reload   -   Right mouse: silver whip   -   H: drink a Tonic   -   E: use / BANISH   -   Esc: pause\n" +
+            "1-5 or mouse wheel: switch weapon   -   F1: show / hide the controls on screen   -   F9: load save   -   F11: new hunt (deletes save)   -   F10: quit\n\n" +
             "<color=#FFD166>RULES</color>\n" +
             "-  Vitality never regenerates on its own. A Tonic heals 40%.\n" +
             "-  Grims and the Hag flash red before they strike. Whip them during the flash to interrupt (not the Hag's Tide Slam: run out of the red circle).\n" +
             "-  Hurt an enemy enough and it glows gold (Staggered). Get close, look at it and press E to BANISH it. It dies and you regain 25 Vitality.\n" +
             "-  Wardlights are checkpoints: press E to refill Vitality and Tonics and save. Resting brings the Grims back.\n" +
+            "-  Weapons: 1 Crossbow, 2 Shotgun (Amber Hag), 3 SMG (Azure Hag), 4 Hand Cannon (Crimson Hag), 5 Burst Rifle (Violet Hag). All share one Bolt reserve.\n" +
             "-  Walk into pickups: Silver Marks, Aether, Bolts and Vitality orbs.\n" +
             "-  If you fall in the street you return to the last Wardlight.",
             28f, TextAlignmentOptions.TopLeft, Cream);
@@ -512,12 +573,52 @@ public class GameManager : MonoBehaviour
         AddButton(p, "BACK", () => Open(cameFrom));
     }
 
+    void BuildCreditsPage(Transform root, Vector2 C)
+    {
+        var p = MakePage(Menu.Credits, root, -430f);
+        MakeLabel("Header", p.root.transform, C, C, new Vector2(0f, 440f), new Vector2(1400f, 90f), "CREDITS", 70f, TextAlignmentOptions.Center, Gold);
+
+        // Sounds are from Freesound.org. They were trimmed and volume-adjusted for the game. Keep this in step with AUDIO_CREDITS.md.
+        // TODO: add the source of the 3D models (Grim and the viewmodel arms) once Phoenix confirms where they came from.
+        var body = MakeLabel("Body", p.root.transform, C, C, new Vector2(0f, 20f), new Vector2(1560f, 800f),
+            "<color=#FFD166>GAME</color>\n" +
+            "VENATOR by Toonz  -  Phoenix Toon (solo developer). Made with Unity.\n" +
+            "Some scripts were drafted by Claude (Anthropic) at Phoenix's request.\n" +
+            "Each of those files says so at the top.\n\n" +
+            "<color=#FFD166>MUSIC</color>   (Freesound.org)\n" +
+            "\"purgatory_ambient\" by X3nus  -  CC BY 4.0\n\n" +
+            "<color=#FFD166>SOUND EFFECTS</color>   (Freesound.org)\n" +
+            "Crossbow: \"Crossbow Firing and Hitting Target\" by Ali_6868  -  CC0\n" +
+            "Reload: \"Assault Rifle Reload\" by qubodup  -  CC0\n" +
+            "Whip: \"whip crack B\" by cetsoundcrew  -  CC BY 4.0\n" +
+            "Banish: \"custom_electrical_lance_impact_02152026\" by Artninja  -  CC BY 4.0\n" +
+            "Pickup: \"pickup_item_pop_effect\" by LSpec  -  CC0\n" +
+            "Wardlight: \"Zippo lighter ignite\" by RSSC  -  CC0\n" +
+            "Menu click: \"Click menu\" by SLV443  -  CC0\n" +
+            "Hag swipe: \"Slash1\" by Wenpire  -  CC0\n" +
+            "Hag slam: \"GROSS IMPACT\" by magnuswaker  -  CC0\n" +
+            "Hag spit: \"Waboba Moon Ball Water Splash 1\" by qubodup  -  CC0\n" +
+            "Hag roars: \"Zombie/Monster roars, growls, grunts, devouring sounds (juicy)\" by umnachtung  -  CC BY 4.0\n" +
+            "Victory: \"victory\" by Loyalty_Freak_Music  -  CC0\n" +
+            "Defeat: \"Victory and Defeat Soundbites\" by Quazy1  -  CC BY 4.0\n\n" +
+            "<size=75%>CC BY 4.0: creativecommons.org/licenses/by/4.0   -   CC0: creativecommons.org/publicdomain/zero/1.0</size>",
+            24f, TextAlignmentOptions.TopLeft, Cream);
+        body.enableAutoSizing = true;
+        body.fontSizeMin = 16f;
+        body.fontSizeMax = 24f;
+        body.lineSpacing = 4f;
+
+        AddButton(p, "BACK", () => Open(cameFrom));
+    }
+
     void BuildPausePage(Transform root, Vector2 C)
     {
         var p = MakePage(Menu.Pause, root, 150f);
         MakeLabel("Header", p.root.transform, C, C, new Vector2(0f, 300f), new Vector2(1400f, 120f), "PAUSED", 100f, TextAlignmentOptions.Center, Gold);
         AddButton(p, "RESUME", CloseMenus);
         AddButton(p, "HOW TO PLAY", () => Open(Menu.HowTo));
+        AddVolumeButton(p);
+        AddButton(p, "CREDITS", () => Open(Menu.Credits));
         AddButton(p, "RESTART FROM LAST WARDLIGHT", () => ReloadScene(true));
         AddButton(p, "MAIN MENU", GoToMainMenu);
         AddButton(p, "QUIT GAME", QuitGame);
@@ -527,7 +628,7 @@ public class GameManager : MonoBehaviour
     {
         var p = MakePage(Menu.Win, root, -170f);
         MakeLabel("Header", p.root.transform, C, C, new Vector2(0f, 340f), new Vector2(1700f, 110f), "THE BRINE HAG IS BANISHED", 80f, TextAlignmentOptions.Center, Gold);
-        MakeLabel("Sub", p.root.transform, C, C, new Vector2(0f, 250f), new Vector2(1400f, 50f), "VICTORY  -  Harbor Gate is yours.", 38f, TextAlignmentOptions.Center, Cream);
+        MakeLabel("Sub", p.root.transform, C, C, new Vector2(0f, 250f), new Vector2(1400f, 50f), "VICTORY  -  Broadway is yours.", 38f, TextAlignmentOptions.Center, Cream);
         winStatsText = MakeLabel("Stats", p.root.transform, C, C, new Vector2(0f, 60f), new Vector2(900f, 320f), "", 36f, TextAlignmentOptions.Center, Cream);
         AddButton(p, "PLAY AGAIN", NewHunt);
         AddButton(p, "MAIN MENU", GoToMainMenu);

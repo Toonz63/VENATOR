@@ -68,6 +68,7 @@ public class BanishFinisher : MonoBehaviour
         Target = null;
 
         enemy.Banish();
+        AudioManager.Play(Sfx.Banish);
         if (health != null) health.Heal(healAmount);
         PlayAnimation();
         HUDController.Toast($"BANISHED  +{healAmount:0} Vitality");

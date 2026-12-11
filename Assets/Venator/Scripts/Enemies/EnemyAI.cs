@@ -1,3 +1,5 @@
+// GENERATIVE AI DISCLOSURE: Student-written file. Claude (Anthropic) added the
+// difficulty scale line in Awake and the AudioManager sound lines (growl on telegraph, slash on attack) at Phoenix Toon's request in Dec 2026.
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -53,6 +55,7 @@ public class EnemyAI : MonoBehaviour
     void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        damage *= 1.4f; // final-build difficulty: harder-hitting Grims
         health = GetComponent<EnemyHealth>();
         anim = GetComponentInChildren<Animator>();
         health.OnBanished += () => Enter(State.Banished);
@@ -124,6 +127,7 @@ public class EnemyAI : MonoBehaviour
             case State.Telegraph:
                 stateTimer = telegraphTime;
                 if (AnimReady) anim.SetTrigger(TelegraphHash);
+                AudioManager.PlayAt(Sfx.HagGrowl, transform.position, 0.5f, 1.35f);
                 break;
             case State.Recover:
                 stateTimer = recoverTime;
@@ -146,6 +150,7 @@ public class EnemyAI : MonoBehaviour
     void DoAttack(float dist)
     {
         if (AnimReady) anim.SetTrigger(AttackHash);
+        AudioManager.PlayAt(Sfx.HagSwipe, transform.position, 0.8f, 1.15f);
         Vector3 toPlayer = player.position - transform.position;
         toPlayer.y = 0f;
         bool inFront = Vector3.Angle(transform.forward, toPlayer) <= hitAngle;

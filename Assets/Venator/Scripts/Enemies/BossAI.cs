@@ -21,6 +21,19 @@ public class BossAI : MonoBehaviour
 
     public string displayName = "THE BRINE HAG";
 
+    [Header("Final level (set by the Broadway setup tool)")]
+    [Tooltip("Unique name saved when this Hag is banished.")]
+    public string bossId = "";
+    [Tooltip("The Clock Tower Hag. Banishing her wins the game.")]
+    public bool isFinal;
+    [Tooltip("Glow, spit and (if Tint Model is on) body color.")]
+    public Color tint = new Color(0.35f, 1f, 0.55f);
+    public bool tintModel;
+    [Tooltip("WeaponType index unlocked when she is banished (-1 = none).")]
+    public int rewardWeapon = -1;
+    [Tooltip("Use the Tide Slam from the start instead of only in phase 2.")]
+    public bool slamFromStart;
+
     [Header("Senses")]
     public float activateRange = 24f;
     public float loseInterestRange = 48f;
@@ -82,13 +95,14 @@ public class BossAI : MonoBehaviour
     static readonly int AttackHash = Animator.StringToHash("Attack");
     static readonly int StaggerHash = Animator.StringToHash("Stagger");
 
-    static readonly Color GreenGlow = new Color(0.35f, 1f, 0.55f);
+    Color GreenGlow => tint;
     static readonly Color RedGlow = new Color(1f, 0.15f, 0.1f);
     static readonly Color GoldGlow = new Color(1f, 0.75f, 0.2f);
 
     void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        swipeDamage *= 1.35f; spitDamage *= 1.35f; slamDamage *= 1.35f; // final-build difficulty
         Health = GetComponent<EnemyHealth>();
         anim = GetComponentInChildren<Animator>();
         baseScale = transform.localScale;
@@ -117,6 +131,30 @@ public class BossAI : MonoBehaviour
         if (AgentReady) agent.isStopped = true;
 
         BuildSlamZone();
+        ApplyColors();
+    }
+
+    /// <summary>Gives each district Hag her own color: body tint (optional) and the color of her spit.</summary>
+    void ApplyColors()
+    {
+        if (globMaterial != null)
+        {
+            globMaterial = new Material(globMaterial);
+            globMaterial.SetColor("_BaseColor", tint);
+            globMaterial.SetColor("_Color", tint);
+            globMaterial.EnableKeyword("_EMISSION");
+            globMaterial.SetColor("_EmissionColor", tint * 3f);
+        }
+        if (!tintModel) return;
+        var block = new MaterialPropertyBlock();
+        Color body = Color.Lerp(Color.white, tint, 0.85f);
+        foreach (var r in GetComponentsInChildren<Renderer>())
+        {
+            r.GetPropertyBlock(block);
+            block.SetColor("_BaseColor", body);
+            block.SetColor("_Color", body);
+            r.SetPropertyBlock(block);
+        }
     }
 
     bool AgentReady => agent.enabled && agent.isOnNavMesh;
@@ -174,7 +212,7 @@ public class BossAI : MonoBehaviour
     // ------------------------------------------------------------ states
     void Wake()
     {
-        HUDController.Toast("THE BRINE HAG RISES FROM THE HARBOR");
+        HUDController.Toast($"{displayName} RISES");
         Enter(State.Chase);
     }
 
@@ -187,7 +225,8 @@ public class BossAI : MonoBehaviour
     {
         IsEnraged = true;
         glow.intensity = 4f;
-        HUDController.Toast("THE BRINE HAG IS ENRAGED  -  watch for the Tide Slam circle!");
+        AudioManager.PlayAt(Sfx.HagEnrage, transform.position);
+        HUDController.Toast($"{displayName} IS ENRAGED  -  watch for the Tide Slam circle!");
     }
 
     void Enter(State s)
@@ -219,7 +258,7 @@ public class BossAI : MonoBehaviour
 
     void TryStartAttack(float dist)
     {
-        bool canSlam = IsEnraged;
+        bool canSlam = IsEnraged || slamFromStart;
         if (dist <= swipeTriggerRange)
         {
             StartTelegraph(canSlam && Random.value < 0.35f ? Attack.Slam : Attack.Swipe);
@@ -242,6 +281,7 @@ public class BossAI : MonoBehaviour
         if (AgentReady) agent.isStopped = true;
         SetGlow(RedGlow, 10f);
         if (AnimReady) anim.SetTrigger(TelegraphHash);
+        AudioManager.PlayAt(attack == Attack.Slam ? Sfx.HagSlam : Sfx.HagGrowl, transform.position);
 
         if (attack == Attack.Slam && slamZone != null)
         {
@@ -263,6 +303,12 @@ public class BossAI : MonoBehaviour
     {
         if (AnimReady) anim.SetTrigger(AttackHash);
         if (slamZone != null) slamZone.SetActive(false);
+        switch (currentAttack)
+        {
+            case Attack.Swipe: AudioManager.PlayAt(Sfx.HagSwipe, transform.position); break;
+            case Attack.Spit: AudioManager.PlayAt(Sfx.HagSpit, transform.position); break;
+            case Attack.Slam: AudioManager.PlayAt(Sfx.HagSlamHit, transform.position); break;
+        }
 
         Vector3 toPlayer = player.position - transform.position;
         toPlayer.y = 0f;
@@ -329,6 +375,7 @@ public class BossAI : MonoBehaviour
     void OnBanished()
     {
         Enter(State.Banished);
+        if (BossProgress.Instance != null) BossProgress.Instance.ReportBanished(this);
     }
 
     void OnDamaged(float amount)

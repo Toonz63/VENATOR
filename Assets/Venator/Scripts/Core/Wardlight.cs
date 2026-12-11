@@ -47,6 +47,7 @@ public class Wardlight : MonoBehaviour, IInteractable
     {
         bool firstTime = !IsLit;
         SetLit(true, true);
+        AudioManager.Play(Sfx.Wardlight);
 
         var health = player.GetComponent<HealthSystem>();
         if (health != null)

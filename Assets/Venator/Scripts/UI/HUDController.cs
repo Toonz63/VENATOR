@@ -247,7 +247,7 @@ public class HUDController : MonoBehaviour
         if (resources != null)
         {
             SetFill(aetherFill, resources.Aether / (float)resources.maxAether);
-            marksText.text = $"SILVER MARKS  {resources.Marks}      RELICS  {resources.Relics}/{resources.totalRelics}";
+            marksText.text = $"SILVER MARKS  {resources.Marks}";
         }
 
         if (weapons != null)

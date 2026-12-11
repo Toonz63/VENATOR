@@ -161,7 +161,6 @@ public class GameManager : MonoBehaviour
 
     void ShowWin()
     {
-        if (resources != null) resources.AddRelic();
         int lit = 0;
         foreach (var w in Wardlight.All) if (w.IsLit) lit++;
         int minutes = Mathf.FloorToInt(playTime / 60f);
@@ -171,8 +170,8 @@ public class GameManager : MonoBehaviour
             $"Silver Marks   {(resources != null ? resources.Marks : 0)}\n" +
             $"Defeats   {deaths}\n" +
             $"Wardlights lit   {lit}/{Wardlight.All.Count}\n\n" +
-            "<color=#FFD166>Relic earned: the Grapnel Chain</color>\n" +
-            "<size=70%>(It opens new routes in the full game.)</size>";
+            $"<color=#FFD166>All {(BossProgress.Instance != null ? BossProgress.Instance.bossesRequired : 4)} district Hags and the final Brine Hag are banished.</color>\n" +
+            "<size=70%>Broadway is safe  -  for tonight.</size>";
         Open(Menu.Win);
         AudioManager.Play(Sfx.Win);
     }
@@ -579,12 +578,12 @@ public class GameManager : MonoBehaviour
         MakeLabel("Header", p.root.transform, C, C, new Vector2(0f, 440f), new Vector2(1400f, 90f), "CREDITS", 70f, TextAlignmentOptions.Center, Gold);
 
         // Sounds are from Freesound.org. They were trimmed and volume-adjusted for the game. Keep this in step with AUDIO_CREDITS.md.
-        // TODO: add the source of the 3D models (Grim and the viewmodel arms) once Phoenix confirms where they came from.
         var body = MakeLabel("Body", p.root.transform, C, C, new Vector2(0f, 20f), new Vector2(1560f, 800f),
             "<color=#FFD166>GAME</color>\n" +
             "VENATOR by Toonz  -  Phoenix Toon (solo developer). Made with Unity.\n" +
             "Some scripts were drafted by Claude (Anthropic) at Phoenix's request.\n" +
-            "Each of those files says so at the top.\n\n" +
+            "Each of those files says so at the top.\n" +
+            "The 3D models (Grim and the first-person arms) were made by Claude (Anthropic).\n\n" +
             "<color=#FFD166>MUSIC</color>   (Freesound.org)\n" +
             "\"purgatory_ambient\" by X3nus  -  CC BY 4.0\n\n" +
             "<color=#FFD166>SOUND EFFECTS</color>   (Freesound.org)\n" +
